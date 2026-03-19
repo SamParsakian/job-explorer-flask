@@ -18,6 +18,9 @@
           <li>
             <a href="{{ url_for('main.jobs') }}" {% if request.endpoint == 'main.jobs' %}aria-current="page"{% endif %}>Jobs</a>
           </li>
+          <li>
+            <a href="{{ url_for('main.chart') }}" {% if request.endpoint == 'main.chart' %}aria-current="page"{% endif %}>Chart</a>
+          </li>
         </ul>
       </nav>
     </header>

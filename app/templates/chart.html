@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block title %}DevOps chart — Job Explorer{% endblock %}
+
+{% block content %}
+  <h1 class="page-title">Jobs by City</h1>
+  <p class="meta">
+    Showing up to <strong>{{ limit }}</strong> ads (keyword: devops). Chart is the
+    top 10 cities by count.
+  </p>
+
+  {% if user_message %}
+    <div
+      class="banner {% if is_api_error %}banner--error{% else %}banner--empty{% endif %}"
+      role="status"
+    >
+      {{ user_message }}
+    </div>
+  {% endif %}
+
+  {% if chart_html %}
+    <article class="card">
+      <h2 style="margin: 0 0 1rem; font-size: 1.05rem;">DevOps job ads by city</h2>
+      <div>
+        {{ chart_html | safe }}
+      </div>
+    </article>
+  {% elif not user_message %}
+    <div class="empty-state" role="status">
+      <p class="empty-state__title">Nothing to chart yet</p>
+      <p class="empty-state__text">Try again with a different limit.</p>
+    </div>
+  {% endif %}
+{% endblock %}
+
