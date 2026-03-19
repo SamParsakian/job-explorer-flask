@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}DevOps jobs — Job Explorer{% endblock %}
+
+{% block content %}
+  <h1>DevOps jobs</h1>
+  <p>Showing up to {{ limit }} ads (keyword: devops). You can add <code>?limit=25</code> to the URL.</p>
+
+  {% if user_message %}
+    <div class="message {% if not jobs %}error{% endif %}" role="status">
+      {{ user_message }}
+    </div>
+  {% endif %}
+
+  {% if jobs %}
+    <div style="overflow-x: auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>Title</th>
+            <th>Employer</th>
+            <th>City</th>
+            <th>Published</th>
+            <th>Apply</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for job in jobs %}
+            <tr>
+              <td>{{ job["Title"] or "—" }}</td>
+              <td>{{ job["Employer"] or "—" }}</td>
+              <td>{{ job["City"] or "—" }}</td>
+              <td>{{ job["Published"] or "—" }}</td>
+              <td>
+                {% if job["Apply URL"] %}
+                  <a href="{{ job['Apply URL'] }}" rel="noopener noreferrer">Link</a>
+                {% else %}
+                  —
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+{% endblock %}
