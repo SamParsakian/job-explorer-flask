@@ -7,6 +7,28 @@ from app.services.jobtech import fetch_normalized_jobs
 bp = Blueprint("main", __name__)
 
 
+def _parse_limit() -> int:
+    raw_limit = request.args.get("limit", default="50")
+    try:
+        limit = int(raw_limit)
+    except (TypeError, ValueError):
+        limit = 50
+    return max(1, min(100, limit))
+
+
+def _load_devops_jobs(limit: int) -> tuple[list[dict], str | None]:
+    # Keep keyword + job loading in one place for reuse across routes.
+    return fetch_normalized_jobs(keyword="devops", limit=limit)
+
+
+def _jobs_user_message(api_error: str | None, rows: list[dict]) -> str | None:
+    if api_error:
+        return f"We could not load jobs right now. Details: {api_error}"
+    if not rows:
+        return "No jobs were returned for this search."
+    return None
+
+
 @bp.get("/")
 def home():
     return render_template("index.html")
@@ -14,26 +36,9 @@ def home():
 
 @bp.get("/jobs")
 def jobs():
-    raw_limit = request.args.get("limit", default="50")
-    try:
-        limit = int(raw_limit)
-    except (TypeError, ValueError):
-        limit = 50
-    if limit < 1:
-        limit = 1
-    if limit > 100:
-        limit = 100
-
-    rows, api_error = fetch_normalized_jobs(keyword="devops", limit=limit)
-
-    user_message = None
-    if api_error:
-        user_message = (
-            "We could not load jobs right now. "
-            f"Details: {api_error}"
-        )
-    elif not rows:
-        user_message = "No jobs were returned for this search."
+    limit = _parse_limit()
+    rows, api_error = _load_devops_jobs(limit)
+    user_message = _jobs_user_message(api_error, rows)
 
     return render_template(
         "jobs.html",
@@ -45,29 +50,17 @@ def jobs():
 
 @bp.get("/chart")
 def chart():
-    raw_limit = request.args.get("limit", default="50")
-    try:
-        limit = int(raw_limit)
-    except (TypeError, ValueError):
-        limit = 50
-    if limit < 1:
-        limit = 1
-    if limit > 100:
-        limit = 100
-
-    rows, api_error = fetch_normalized_jobs(keyword="devops", limit=limit)
+    limit = _parse_limit()
+    rows, api_error = _load_devops_jobs(limit)
 
     is_api_error = api_error is not None
     user_message = None
     chart_html = None
 
     if api_error:
-        user_message = (
-            "We could not load jobs right now. "
-            f"Details: {api_error}"
-        )
+        user_message = _jobs_user_message(api_error, rows)
     elif not rows:
-        user_message = "No jobs were returned for this search."
+        user_message = _jobs_user_message(api_error, rows)
     else:
         # Group by city and count occurrences (top 10 for readability).
         city_counts = Counter((job.get("City") or "Unknown") for job in rows)
