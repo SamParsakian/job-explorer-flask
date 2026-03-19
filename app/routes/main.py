@@ -17,9 +17,19 @@ def _parse_limit() -> int:
     return max(1, min(100, limit))
 
 
+def _parse_keyword() -> str:
+    raw_keyword = request.args.get("keyword", default="devops")
+    keyword = (raw_keyword or "").strip()
+    return keyword or "devops"
+
+
 def _load_devops_jobs(limit: int) -> tuple[list[dict[str, Any]], str | None]:
     # Keep keyword + job loading in one place for reuse across routes.
     return fetch_normalized_jobs(keyword="devops", limit=limit)
+
+
+def _load_jobs(keyword: str, limit: int) -> tuple[list[dict[str, Any]], str | None]:
+    return fetch_normalized_jobs(keyword=keyword, limit=limit)
 
 
 def _jobs_user_message(api_error: str | None, rows: list[dict[str, Any]]) -> str | None:
@@ -64,14 +74,16 @@ def home():
 
 @bp.get("/jobs")
 def jobs():
+    keyword = _parse_keyword()
     limit = _parse_limit()
-    rows, api_error = _load_devops_jobs(limit)
+    rows, api_error = _load_jobs(keyword=keyword, limit=limit)
     user_message = _jobs_user_message(api_error, rows)
 
     return render_template(
         "jobs.html",
         jobs=rows,
         user_message=user_message,
+        keyword=keyword,
         limit=limit,
     )
 
@@ -111,7 +123,8 @@ def chart():
                 height=520,
                 margin=dict(l=20, r=20, t=60, b=20),
             )
-            chart_html = pio.to_html(fig, full_html=False, include_plotlyjs="cdn")
+            chart_html = pio.to_html(
+                fig, full_html=False, include_plotlyjs="cdn")
 
     return render_template(
         "chart.html",

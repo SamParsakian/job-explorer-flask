@@ -3,10 +3,43 @@
 {% block title %}DevOps jobs — Job Explorer{% endblock %}
 
 {% block content %}
-  <h1 class="page-title">DevOps jobs</h1>
-  <p class="meta">
-    Showing up to <strong>{{ limit }}</strong> ads (search: <code>devops</code>).
-    Try <code>?limit=25</code> in the URL to change the count (1–100).
+  <h1 class="page-title">Job ads</h1>
+
+  <form class="jobs-filter" method="get" action="{{ url_for('main.jobs') }}">
+    <div class="jobs-filter__row">
+      <div class="jobs-filter__field">
+        <label class="jobs-filter__label" for="keyword">Keyword</label>
+        <input
+          id="keyword"
+          name="keyword"
+          type="text"
+          value="{{ keyword }}"
+          placeholder="devops"
+        />
+      </div>
+
+      <div class="jobs-filter__field">
+        <label class="jobs-filter__label" for="limit">Limit</label>
+        <input
+          id="limit"
+          name="limit"
+          type="number"
+          min="1"
+          max="100"
+          value="{{ limit }}"
+        />
+      </div>
+
+      <div class="jobs-filter__actions">
+        <button class="btn btn--primary" type="submit">Search</button>
+      </div>
+    </div>
+  </form>
+  <p class="meta meta-line">
+    Showing up to <strong>{{ limit }}</strong> ads
+    <span class="meta-sep">·</span>
+    <span class="meta-kv">search:</span>
+    <span class="code-badge">{{ keyword }}</span>.
   </p>
 
   {% if user_message %}
