@@ -284,3 +284,55 @@ a:hover {
   margin: 0;
   font-size: 0.9375rem;
 }
+
+/* —— Home summary stats —— */
+.summary-section {
+  margin-top: 1.25rem;
+}
+
+.summary-title {
+  margin: 0 0 0.35rem;
+  font-size: 1.1rem;
+}
+
+.summary-desc {
+  margin: 0 0 0.75rem;
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+}
+
+.stat-card {
+  padding: 1rem 1.1rem;
+  margin: 0;
+}
+
+.stat-meta {
+  margin: 0 0 0.25rem;
+}
+
+.stat-submeta {
+  margin: 0;
+}
+
+.stat-value-lg {
+  font-size: 1.65rem;
+  font-weight: 800;
+}
+
+.stat-value-md {
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+
+.empty-state--small {
+  margin-top: 1rem;
+}
+
+.chart-subtitle {
+  margin: 0 0 1rem;
+  font-size: 1.05rem;
+}

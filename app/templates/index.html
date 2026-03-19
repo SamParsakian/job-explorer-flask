@@ -14,9 +14,9 @@
     <a class="btn btn--primary" href="{{ url_for('main.jobs') }}">View DevOps jobs</a>
   </article>
 
-  <section class="card" style="margin-top: 1.25rem;">
-    <h2 style="margin: 0 0 0.35rem; font-size: 1.1rem;">Project summary</h2>
-    <p class="meta" style="margin-bottom: 0.75rem;">
+  <section class="card summary-section">
+    <h2 class="summary-title">Project summary</h2>
+    <p class="meta summary-desc">
       Live stats from the same job fetch used on the <a href="{{ url_for('main.jobs') }}">Jobs</a> page.
     </p>
 
@@ -25,26 +25,26 @@
         Stats unavailable right now. Details: {{ summary_error }}
       </div>
     {% else %}
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem;">
-        <div class="card" style="padding: 1rem 1.1rem; margin: 0;">
-          <div class="meta" style="margin: 0 0 0.25rem;">Total jobs returned</div>
-          <div style="font-size: 1.65rem; font-weight: 800;">{{ stats.total_jobs }}</div>
-          <div class="meta" style="margin: 0; color: #5c6370;">(limit: {{ stats_limit }})</div>
+      <div class="summary-grid">
+        <div class="card stat-card">
+          <div class="meta stat-meta">Total jobs returned</div>
+          <div class="stat-value-lg">{{ stats.total_jobs }}</div>
+          <div class="meta stat-submeta">(limit: {{ stats_limit }})</div>
         </div>
-        <div class="card" style="padding: 1rem 1.1rem; margin: 0;">
-          <div class="meta" style="margin: 0 0 0.25rem;">Top city</div>
-          <div style="font-size: 1.2rem; font-weight: 800;">{{ stats.top_city }}</div>
-          <div class="meta" style="margin: 0;">Most frequent location</div>
+        <div class="card stat-card">
+          <div class="meta stat-meta">Top city</div>
+          <div class="stat-value-md">{{ stats.top_city }}</div>
+          <div class="meta stat-submeta">Most frequent location</div>
         </div>
-        <div class="card" style="padding: 1rem 1.1rem; margin: 0;">
-          <div class="meta" style="margin: 0 0 0.25rem;">Companies</div>
-          <div style="font-size: 1.65rem; font-weight: 800;">{{ stats.company_count }}</div>
-          <div class="meta" style="margin: 0;">Unique employers</div>
+        <div class="card stat-card">
+          <div class="meta stat-meta">Companies</div>
+          <div class="stat-value-lg">{{ stats.company_count }}</div>
+          <div class="meta stat-submeta">Unique employers</div>
         </div>
       </div>
 
       {% if stats.total_jobs == 0 %}
-        <div class="empty-state" style="margin-top: 1rem;" role="status">
+        <div class="empty-state empty-state--small" role="status">
           <p class="empty-state__title">No jobs returned</p>
           <p class="empty-state__text">Try again a moment later.</p>
         </div>

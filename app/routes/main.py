@@ -1,4 +1,5 @@
 from collections import Counter
+from typing import Any
 
 from flask import Blueprint, render_template, request
 
@@ -16,12 +17,12 @@ def _parse_limit() -> int:
     return max(1, min(100, limit))
 
 
-def _load_devops_jobs(limit: int) -> tuple[list[dict], str | None]:
+def _load_devops_jobs(limit: int) -> tuple[list[dict[str, Any]], str | None]:
     # Keep keyword + job loading in one place for reuse across routes.
     return fetch_normalized_jobs(keyword="devops", limit=limit)
 
 
-def _jobs_user_message(api_error: str | None, rows: list[dict]) -> str | None:
+def _jobs_user_message(api_error: str | None, rows: list[dict[str, Any]]) -> str | None:
     if api_error:
         return f"We could not load jobs right now. Details: {api_error}"
     if not rows:
@@ -29,7 +30,7 @@ def _jobs_user_message(api_error: str | None, rows: list[dict]) -> str | None:
     return None
 
 
-def _jobs_summary(rows: list[dict]) -> dict[str, object]:
+def _jobs_summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
     total_jobs = len(rows)
 
     city_counts = Counter((job.get("City") or "Unknown") for job in rows)
