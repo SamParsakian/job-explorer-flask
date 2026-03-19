@@ -29,9 +29,36 @@ def _jobs_user_message(api_error: str | None, rows: list[dict]) -> str | None:
     return None
 
 
+def _jobs_summary(rows: list[dict]) -> dict[str, object]:
+    total_jobs = len(rows)
+
+    city_counts = Counter((job.get("City") or "Unknown") for job in rows)
+    top_city = city_counts.most_common(1)[0][0] if city_counts else None
+
+    employers = {job.get("Employer") for job in rows if job.get("Employer")}
+    company_count = len(employers)
+
+    return {
+        "total_jobs": total_jobs,
+        "top_city": top_city or "—",
+        "company_count": company_count,
+    }
+
+
 @bp.get("/")
 def home():
-    return render_template("index.html")
+    stats_limit = 25
+    rows, api_error = _load_devops_jobs(stats_limit)
+
+    summary_error = api_error
+    stats = _jobs_summary(rows) if api_error is None else None
+
+    return render_template(
+        "index.html",
+        stats=stats,
+        summary_error=summary_error,
+        stats_limit=stats_limit,
+    )
 
 
 @bp.get("/jobs")
