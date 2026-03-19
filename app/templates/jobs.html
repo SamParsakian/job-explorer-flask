@@ -3,25 +3,32 @@
 {% block title %}DevOps jobs — Job Explorer{% endblock %}
 
 {% block content %}
-  <h1>DevOps jobs</h1>
-  <p>Showing up to {{ limit }} ads (keyword: devops). You can add <code>?limit=25</code> to the URL.</p>
+  <h1 class="page-title">DevOps jobs</h1>
+  <p class="meta">
+    Showing up to <strong>{{ limit }}</strong> ads (search: <code>devops</code>).
+    Try <code>?limit=25</code> in the URL to change the count (1–100).
+  </p>
 
   {% if user_message %}
-    <div class="message {% if not jobs %}error{% endif %}" role="status">
+    {% set is_api_error = 'We could not load' in user_message %}
+    <div
+      class="banner {% if is_api_error %}banner--error{% else %}banner--empty{% endif %}"
+      role="{% if is_api_error %}alert{% else %}status{% endif %}"
+    >
       {{ user_message }}
     </div>
   {% endif %}
 
   {% if jobs %}
-    <div style="overflow-x: auto;">
-      <table>
+    <div class="table-wrap">
+      <table class="jobs-table">
         <thead>
           <tr>
-            <th>Title</th>
-            <th>Employer</th>
-            <th>City</th>
-            <th>Published</th>
-            <th>Apply</th>
+            <th scope="col">Title</th>
+            <th scope="col">Employer</th>
+            <th scope="col">City</th>
+            <th scope="col">Published</th>
+            <th scope="col">Apply</th>
           </tr>
         </thead>
         <tbody>
@@ -31,9 +38,9 @@
               <td>{{ job["Employer"] or "—" }}</td>
               <td>{{ job["City"] or "—" }}</td>
               <td>{{ job["Published"] or "—" }}</td>
-              <td>
+              <td class="cell-apply">
                 {% if job["Apply URL"] %}
-                  <a href="{{ job['Apply URL'] }}" rel="noopener noreferrer">Link</a>
+                  <a href="{{ job['Apply URL'] }}" rel="noopener noreferrer">Open listing</a>
                 {% else %}
                   —
                 {% endif %}
@@ -42,6 +49,11 @@
           {% endfor %}
         </tbody>
       </table>
+    </div>
+  {% elif not user_message %}
+    <div class="empty-state" role="status">
+      <p class="empty-state__title">Nothing to show yet</p>
+      <p class="empty-state__text">Try again in a moment or adjust the limit parameter.</p>
     </div>
   {% endif %}
 {% endblock %}

@@ -3,7 +3,14 @@
 {% block title %}Home — Job Explorer{% endblock %}
 
 {% block content %}
-  <h1>Job Explorer</h1>
-  <p>Browse recent DevOps job ads from Sweden’s JobTech search API.</p>
-  <p><a href="{{ url_for('main.jobs') }}">View DevOps jobs</a></p>
+  <article class="card">
+    <h1 class="page-title">Explore DevOps roles in Sweden</h1>
+    <p class="lead">
+      This app pulls live job ads from the public
+      <a class="link-inline" href="https://jobsearch.api.jobtechdev.se/" rel="noopener noreferrer">JobTech search API</a>
+      so you can browse openings in a simple table.
+    </p>
+    <p class="meta">Built with Flask for learning and portfolio use.</p>
+    <a class="btn btn--primary" href="{{ url_for('main.jobs') }}">View DevOps jobs</a>
+  </article>
 {% endblock %}
