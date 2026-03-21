@@ -90,8 +90,9 @@ def jobs():
 
 @bp.get("/chart")
 def chart():
+    keyword = _parse_keyword()
     limit = _parse_limit()
-    rows, api_error = _load_devops_jobs(limit)
+    rows, api_error = _load_jobs(keyword=keyword, limit=limit)
 
     is_api_error = api_error is not None
     user_message = None
@@ -117,7 +118,7 @@ def chart():
 
             fig = go.Figure(data=[go.Bar(x=cities, y=counts)])
             fig.update_layout(
-                title="DevOps job ads by city (top 10)",
+                title=f'Job ads by city (top 10) — search: "{keyword}"',
                 xaxis_title="City",
                 yaxis_title="Jobs",
                 height=520,
@@ -131,5 +132,6 @@ def chart():
         chart_html=chart_html,
         user_message=user_message,
         is_api_error=is_api_error,
+        keyword=keyword,
         limit=limit,
     )
