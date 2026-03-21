@@ -5,6 +5,19 @@
 {% block content %}
   <h1 class="page-title">Jobs by city</h1>
 
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        <div
+          class="banner {% if category == 'success' %}banner--success{% elif category == 'error' %}banner--error{% else %}banner--empty{% endif %}"
+          role="status"
+        >
+          {{ message }}
+        </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+
   <form class="jobs-filter" method="get" action="{{ url_for('main.chart') }}">
     <div class="jobs-filter__row">
       <div class="jobs-filter__field">
@@ -81,7 +94,34 @@
             <span class="chart-insights__value">{{ chart_summary.total_jobs }}</span>
           </div>
         </div>
+
+        <div class="chart-email">
+          <form
+            class="chart-email__form"
+            method="post"
+            action="{{ url_for('main.chart_email_summary') }}"
+          >
+            <input type="hidden" name="keyword" value="{{ keyword }}">
+            <input type="hidden" name="limit" value="{{ limit }}">
+            <p class="chart-email__hint">
+              Share a short plain-text summary (keyword, limit, totals, top city) by email to the
+              addresses in <code>data/email_addresses.py</code>.
+            </p>
+            <button type="submit" class="btn btn--secondary">
+              Share summary by email
+            </button>
+            {% if not email_configured %}
+              <p class="chart-email__hint chart-email__hint--muted">
+                To actually send: set <code>SMTP_HOST</code>, <code>SMTP_USER</code>, and
+                <code>SMTP_PASSWORD</code> in your environment (optional:
+                <code>MAIL_FROM</code>, <code>SMTP_PORT</code>, <code>SMTP_USE_SSL</code>).
+                Until then, the button will show an error after you click.
+              </p>
+            {% endif %}
+          </form>
+        </div>
       {% endif %}
+
       <div class="chart-plot">
         {{ chart_html | safe }}
       </div>

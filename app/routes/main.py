@@ -2,20 +2,31 @@ from collections import Counter
 from html import escape as html_escape
 from typing import Any
 
-from flask import Blueprint, render_template, request
+from flask import (
+    Blueprint,
+    flash,
+    redirect,
+    render_template,
+    request,
+    url_for,
+)
 
 from app.services.jobtech import fetch_normalized_jobs
+from app.services.send_email import email_is_configured, send_chart_summary_email
 
 bp = Blueprint("main", __name__)
 
 
-def _parse_limit() -> int:
-    raw_limit = request.args.get("limit", default="50")
+def _coerce_limit(raw: str | None) -> int:
     try:
-        limit = int(raw_limit)
+        limit = int((raw or "50").strip())
     except (TypeError, ValueError):
         limit = 50
     return max(1, min(100, limit))
+
+
+def _parse_limit() -> int:
+    return _coerce_limit(request.args.get("limit"))
 
 
 def _parse_keyword() -> tuple[str, bool]:
@@ -41,6 +52,20 @@ def _load_devops_jobs(limit: int) -> tuple[list[dict[str, Any]], str | None]:
 
 def _load_jobs(keyword: str, limit: int) -> tuple[list[dict[str, Any]], str | None]:
     return fetch_normalized_jobs(keyword=keyword, limit=limit)
+
+
+def _chart_summary_from_rows(rows: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """Reuse chart logic: top city stats from normalized job rows (or None if no cities)."""
+    city_counts = Counter((job.get("City") or "Unknown") for job in rows)
+    top = city_counts.most_common(10)
+    if not top:
+        return None
+    top_city_name, top_city_count = top[0]
+    return {
+        "top_city": top_city_name or "Unknown",
+        "top_city_count": top_city_count,
+        "total_jobs": len(rows),
+    }
 
 
 def _page_context(
@@ -184,10 +209,9 @@ def chart():
             import plotly.graph_objects as go
             import plotly.io as pio
 
-            top_city_name, top_city_count = top[0]
             chart_summary = {
-                "top_city": top_city_name or "Unknown",
-                "top_city_count": top_city_count,
+                "top_city": top[0][0] or "Unknown",
+                "top_city_count": top[0][1],
                 "total_jobs": len(rows),
             }
 
@@ -250,5 +274,43 @@ def chart():
         chart_summary=chart_summary,
         user_message=user_message,
         is_api_error=is_api_error,
+        email_configured=email_is_configured(),
         **page_ctx,
     )
+
+
+@bp.post("/chart/email-summary")
+def chart_email_summary():
+    """POST from chart page: re-fetch jobs and email a short plain-text summary."""
+    keyword = (request.form.get("keyword") or "").strip() or "devops"
+    limit = _coerce_limit(request.form.get("limit"))
+    redirect_target = redirect(url_for("main.chart", keyword=keyword, limit=limit))
+
+    rows, api_error = _load_jobs(keyword=keyword, limit=limit)
+    if api_error:
+        flash(f"Could not load data to email: {api_error}", "error")
+        return redirect_target
+    if not rows:
+        flash("No listings to email for that search.", "error")
+        return redirect_target
+
+    summary = _chart_summary_from_rows(rows)
+    if summary is None:
+        flash("No city data to include in the email for that search.", "error")
+        return redirect_target
+
+    if not email_is_configured():
+        flash(
+            "Email is not configured. Set SMTP_HOST, SMTP_USER, and SMTP_PASSWORD "
+            "in your environment.",
+            "error",
+        )
+        return redirect_target
+
+    ok, err = send_chart_summary_email(keyword=keyword, limit=limit, summary=summary)
+    if ok:
+        flash("Summary email sent.", "success")
+    else:
+        flash(f"Could not send email: {err}", "error")
+
+    return redirect_target

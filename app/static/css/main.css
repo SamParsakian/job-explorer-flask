@@ -15,6 +15,9 @@
   --empty-bg: #f0f9ff;
   --empty-border: #bae6fd;
   --empty-text: #0c4a6e;
+  --success-bg: #ecfdf5;
+  --success-border: #a7f3d0;
+  --success-text: #065f46;
   --radius: 10px;
   --shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
   --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -41,6 +44,9 @@
     --empty-bg: #0f1a28;
     --empty-border: #1d4a6e;
     --empty-text: #93c5fd;
+    --success-bg: #0f2419;
+    --success-border: #166534;
+    --success-text: #6ee7b7;
     --shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
     --table-header-bg: #22262f;
     --nav-hover-bg: rgba(255, 255, 255, 0.06);
@@ -331,6 +337,24 @@ a:hover {
   background: var(--accent-hover);
 }
 
+.btn--secondary {
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: none;
+}
+
+.btn--secondary:hover {
+  color: var(--text);
+  background: rgba(0, 0, 0, 0.04);
+}
+
+@media (prefers-color-scheme: dark) {
+  .btn--secondary:hover {
+    background: rgba(255, 255, 255, 0.06);
+  }
+}
+
 .link-inline {
   font-weight: 500;
 }
@@ -402,6 +426,12 @@ a:hover {
   background: var(--empty-bg);
   border-color: var(--empty-border);
   color: var(--empty-text);
+}
+
+.banner--success {
+  background: var(--success-bg);
+  border-color: var(--success-border);
+  color: var(--success-text);
 }
 
 .empty-state {
@@ -525,4 +555,30 @@ a:hover {
 
 .chart-plot {
   margin-top: 0.25rem;
+}
+
+.chart-email {
+  margin: 0 0 1.25rem;
+  padding-top: 0.25rem;
+  border-top: 1px solid var(--border);
+}
+
+.chart-email__form {
+  margin: 0;
+}
+
+.chart-email__hint {
+  margin: 0 0 0.65rem;
+  font-size: 0.875rem;
+  color: var(--muted);
+  line-height: 1.45;
+  max-width: 40rem;
+}
+
+.chart-email__hint code {
+  font-size: 0.8125rem;
+}
+
+.chart-email__hint--muted {
+  margin-bottom: 0;
 }
