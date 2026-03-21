@@ -17,10 +17,20 @@ def _parse_limit() -> int:
     return max(1, min(100, limit))
 
 
-def _parse_keyword() -> str:
-    raw_keyword = request.args.get("keyword", default="devops")
-    keyword = (raw_keyword or "").strip()
-    return keyword or "devops"
+def _parse_keyword() -> tuple[str, bool]:
+    """
+    Returns (effective_keyword, keyword_was_empty_submission).
+
+    If ?keyword= is omitted (e.g. first visit), uses devops and does not flag.
+    If ?keyword= is present but blank after strip, uses devops and flags True.
+    """
+    if "keyword" not in request.args:
+        return "devops", False
+    raw = request.args.get("keyword") or ""
+    stripped = raw.strip()
+    if not stripped:
+        return "devops", True
+    return stripped, False
 
 
 def _load_devops_jobs(limit: int) -> tuple[list[dict[str, Any]], str | None]:
@@ -32,12 +42,66 @@ def _load_jobs(keyword: str, limit: int) -> tuple[list[dict[str, Any]], str | No
     return fetch_normalized_jobs(keyword=keyword, limit=limit)
 
 
-def _jobs_user_message(api_error: str | None, rows: list[dict[str, Any]]) -> str | None:
+def _page_context(
+    keyword: str,
+    limit: int,
+    rows: list[dict[str, Any]],
+    *,
+    keyword_was_empty_submission: bool,
+) -> dict[str, Any]:
+    """Shared template context: search params + result count (+ empty-keyword note)."""
+    return {
+        "keyword": keyword,
+        "limit": limit,
+        "result_count": len(rows),
+        "keyword_was_empty_submission": keyword_was_empty_submission,
+    }
+
+
+def _alert_jobs(api_error: str | None, rows: list[dict[str, Any]]) -> tuple[str | None, bool]:
+    """User-facing message for /jobs and is_api_error for banner styling."""
     if api_error:
-        return f"We could not load jobs right now. Details: {api_error}"
+        return (
+            "We couldn’t load job listings right now — the JobTech API may be busy or unreachable. "
+            "Check your connection and try again. "
+            f"(Technical detail: {api_error})",
+            True,
+        )
     if not rows:
-        return "No jobs were returned for this search."
-    return None
+        return (
+            "No job listings matched this search. Try a broader keyword or raise the limit (1–100).",
+            False,
+        )
+    return None, False
+
+
+def _alert_chart(
+    api_error: str | None,
+    rows: list[dict[str, Any]],
+    *,
+    no_city_data: bool,
+) -> tuple[str | None, bool]:
+    """User-facing message for /chart and is_api_error for banner styling."""
+    if api_error:
+        return (
+            "We couldn’t load chart data — the JobTech API may be busy or unreachable. "
+            "Check your connection and try again. "
+            f"(Technical detail: {api_error})",
+            True,
+        )
+    if not rows:
+        return (
+            "No listings matched this search, so there’s nothing to chart. "
+            "Try another keyword or a higher limit.",
+            False,
+        )
+    if no_city_data:
+        return (
+            "We got results, but none include a city we can group for this chart. "
+            "Try a different keyword.",
+            False,
+        )
+    return None, False
 
 
 def _jobs_summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
@@ -74,41 +138,46 @@ def home():
 
 @bp.get("/jobs")
 def jobs():
-    keyword = _parse_keyword()
+    keyword, keyword_was_empty = _parse_keyword()
     limit = _parse_limit()
     rows, api_error = _load_jobs(keyword=keyword, limit=limit)
-    user_message = _jobs_user_message(api_error, rows)
+    user_message, is_api_error = _alert_jobs(api_error, rows)
+    page_ctx = _page_context(
+        keyword,
+        limit,
+        rows,
+        keyword_was_empty_submission=keyword_was_empty,
+    )
 
     return render_template(
         "jobs.html",
         jobs=rows,
         user_message=user_message,
-        keyword=keyword,
-        limit=limit,
+        is_api_error=is_api_error,
+        **page_ctx,
     )
 
 
 @bp.get("/chart")
 def chart():
-    keyword = _parse_keyword()
+    keyword, keyword_was_empty = _parse_keyword()
     limit = _parse_limit()
     rows, api_error = _load_jobs(keyword=keyword, limit=limit)
 
-    is_api_error = api_error is not None
     user_message = None
+    is_api_error = False
     chart_html = None
 
     if api_error:
-        user_message = _jobs_user_message(api_error, rows)
+        user_message, is_api_error = _alert_chart(api_error, rows, no_city_data=False)
     elif not rows:
-        user_message = _jobs_user_message(api_error, rows)
+        user_message, is_api_error = _alert_chart(api_error, rows, no_city_data=False)
     else:
-        # Group by city and count occurrences (top 10 for readability).
         city_counts = Counter((job.get("City") or "Unknown") for job in rows)
         top = city_counts.most_common(10)
 
         if not top:
-            user_message = "No city data available to build a chart."
+            user_message, is_api_error = _alert_chart(api_error, rows, no_city_data=True)
         else:
             import plotly.graph_objects as go
             import plotly.io as pio
@@ -127,11 +196,17 @@ def chart():
             chart_html = pio.to_html(
                 fig, full_html=False, include_plotlyjs="cdn")
 
+    page_ctx = _page_context(
+        keyword,
+        limit,
+        rows,
+        keyword_was_empty_submission=keyword_was_empty,
+    )
+
     return render_template(
         "chart.html",
         chart_html=chart_html,
         user_message=user_message,
         is_api_error=is_api_error,
-        keyword=keyword,
-        limit=limit,
+        **page_ctx,
     )

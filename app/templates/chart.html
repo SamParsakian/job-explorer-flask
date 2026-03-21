@@ -36,13 +36,19 @@
     </div>
   </form>
 
-  <p class="meta meta-line">
-    Showing up to <strong>{{ limit }}</strong> ads
+  <p class="result-summary" role="status">
+    <strong>{{ result_count }}</strong> listing{% if result_count != 1 %}s{% endif %} loaded for this chart
     <span class="meta-sep">·</span>
-    <span class="meta-kv">search:</span>
-    <span class="code-badge">{{ keyword }}</span>
+    keyword <span class="code-badge">{{ keyword }}</span>
     <span class="meta-sep">·</span>
-    <span class="meta-tip">Top 10 cities by count.</span>
+    limit <strong>{{ limit }}</strong>
+    <span class="meta-sep">·</span>
+    <span class="meta-tip">Bars show the top 10 cities by count.</span>
+    {% if keyword_was_empty_submission %}
+      <span class="result-summary__note">
+        (empty keyword — using default <span class="code-badge">devops</span>)
+      </span>
+    {% endif %}
   </p>
 
   {% if user_message %}
@@ -64,7 +70,7 @@
   {% elif not user_message %}
     <div class="empty-state" role="status">
       <p class="empty-state__title">Nothing to chart yet</p>
-      <p class="empty-state__text">Try another keyword or limit.</p>
+      <p class="empty-state__text">Try another keyword or limit, or reload once the API responds.</p>
     </div>
   {% endif %}
 {% endblock %}

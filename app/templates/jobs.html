@@ -35,15 +35,21 @@
       </div>
     </div>
   </form>
-  <p class="meta meta-line">
-    Showing up to <strong>{{ limit }}</strong> ads
+
+  <p class="result-summary" role="status">
+    <strong>{{ result_count }}</strong> listing{% if result_count != 1 %}s{% endif %} returned
     <span class="meta-sep">·</span>
-    <span class="meta-kv">search:</span>
-    <span class="code-badge">{{ keyword }}</span>.
+    keyword <span class="code-badge">{{ keyword }}</span>
+    <span class="meta-sep">·</span>
+    limit <strong>{{ limit }}</strong>
+    {% if keyword_was_empty_submission %}
+      <span class="result-summary__note">
+        (empty keyword — using default <span class="code-badge">devops</span>)
+      </span>
+    {% endif %}
   </p>
 
   {% if user_message %}
-    {% set is_api_error = 'We could not load' in user_message %}
     <div
       class="banner {% if is_api_error %}banner--error{% else %}banner--empty{% endif %}"
       role="{% if is_api_error %}alert{% else %}status{% endif %}"
@@ -86,7 +92,7 @@
   {% elif not user_message %}
     <div class="empty-state" role="status">
       <p class="empty-state__title">Nothing to show yet</p>
-      <p class="empty-state__text">Try again in a moment or adjust the limit parameter.</p>
+      <p class="empty-state__text">Try a different keyword, raise the limit, or search again in a moment.</p>
     </div>
   {% endif %}
 {% endblock %}
