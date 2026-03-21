@@ -1,4 +1,5 @@
-/* Job Explorer — simple portfolio-friendly styles */
+/* Job Explorer — simple portfolio-friendly styles
+   Light/dark follows OS + browser via prefers-color-scheme */
 
 :root {
   --bg: #f6f7f9;
@@ -17,6 +18,36 @@
   --radius: 10px;
   --shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
   --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Surfaces that are not plain --surface (theme-aware) */
+  --table-header-bg: #fafbfc;
+  --nav-hover-bg: rgba(0, 0, 0, 0.04);
+  --nav-current-bg: rgba(37, 99, 235, 0.08);
+  --nav-current-border: rgba(37, 99, 235, 0.2);
+  --row-hover-bg: rgba(37, 99, 235, 0.04);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #12141a;
+    --surface: #1a1d24;
+    --text: #e8eaef;
+    --muted: #9aa1ad;
+    --border: #2f3542;
+    --accent: #6d9eff;
+    --accent-hover: #8cb4ff;
+    --error-bg: #241518;
+    --error-border: #5c2a32;
+    --error-text: #fca5a5;
+    --empty-bg: #0f1a28;
+    --empty-border: #1d4a6e;
+    --empty-text: #93c5fd;
+    --shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+    --table-header-bg: #22262f;
+    --nav-hover-bg: rgba(255, 255, 255, 0.06);
+    --nav-current-bg: rgba(109, 158, 255, 0.14);
+    --nav-current-border: rgba(109, 158, 255, 0.35);
+    --row-hover-bg: rgba(109, 158, 255, 0.08);
+  }
 }
 
 *,
@@ -27,6 +58,13 @@
 
 html {
   font-size: 100%;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  html {
+    color-scheme: dark;
+  }
 }
 
 body {
@@ -96,13 +134,13 @@ body {
 
 .site-nav a:hover {
   color: var(--text);
-  background: rgba(0, 0, 0, 0.04);
+  background: var(--nav-hover-bg);
 }
 
 .site-nav a[aria-current="page"] {
   color: var(--accent);
-  background: rgba(37, 99, 235, 0.08);
-  border-color: rgba(37, 99, 235, 0.2);
+  background: var(--nav-current-bg);
+  border-color: var(--nav-current-border);
 }
 
 /* —— Typography —— */
@@ -193,6 +231,7 @@ body {
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--surface);
+  color: var(--text);
 }
 
 .jobs-filter input[type="number"] {
@@ -309,7 +348,7 @@ a:hover {
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--muted);
-  background: #fafbfc;
+  background: var(--table-header-bg);
   white-space: nowrap;
 }
 
@@ -318,7 +357,7 @@ a:hover {
 }
 
 .jobs-table tbody tr:hover td {
-  background: rgba(37, 99, 235, 0.04);
+  background: var(--row-hover-bg);
 }
 
 .jobs-table .cell-apply a {
