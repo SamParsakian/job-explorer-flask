@@ -62,8 +62,27 @@
 
   {% if chart_html %}
     <article class="card">
-      <h2 class="chart-subtitle">Job ads by city (top 10)</h2>
-      <div>
+      <h2 class="chart-subtitle">Listing volume by municipality</h2>
+      <p class="chart-lead">
+        Up to 10 cities with the most listings for your search, sorted highest to lowest.
+      </p>
+      {% if chart_summary %}
+        <div class="chart-insights" role="region" aria-label="Chart summary">
+          <div class="chart-insights__item">
+            <span class="chart-insights__label">Top city</span>
+            <span class="chart-insights__value">{{ chart_summary.top_city }}</span>
+          </div>
+          <div class="chart-insights__item">
+            <span class="chart-insights__label">Listings there</span>
+            <span class="chart-insights__value">{{ chart_summary.top_city_count }}</span>
+          </div>
+          <div class="chart-insights__item">
+            <span class="chart-insights__label">Total in this result</span>
+            <span class="chart-insights__value">{{ chart_summary.total_jobs }}</span>
+          </div>
+        </div>
+      {% endif %}
+      <div class="chart-plot">
         {{ chart_html | safe }}
       </div>
     </article>

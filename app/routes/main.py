@@ -1,4 +1,5 @@
 from collections import Counter
+from html import escape as html_escape
 from typing import Any
 
 from flask import Blueprint, render_template, request
@@ -167,6 +168,7 @@ def chart():
     user_message = None
     is_api_error = False
     chart_html = None
+    chart_summary: dict[str, Any] | None = None
 
     if api_error:
         user_message, is_api_error = _alert_chart(api_error, rows, no_city_data=False)
@@ -182,16 +184,55 @@ def chart():
             import plotly.graph_objects as go
             import plotly.io as pio
 
-            cities = [city for city, _count in top]
-            counts = [count for _city, count in top]
+            top_city_name, top_city_count = top[0]
+            chart_summary = {
+                "top_city": top_city_name or "Unknown",
+                "top_city_count": top_city_count,
+                "total_jobs": len(rows),
+            }
 
-            fig = go.Figure(data=[go.Bar(x=cities, y=counts)])
+            # Horizontal bars: list cities low → high so the #1 city appears at the top.
+            top_low_to_high = list(reversed(top))
+            cities = [c or "Unknown" for c, _ in top_low_to_high]
+            counts = [n for _, n in top_low_to_high]
+
+            safe_kw = html_escape(keyword)
+            fig = go.Figure(
+                data=[
+                    go.Bar(
+                        x=counts,
+                        y=cities,
+                        orientation="h",
+                        marker=dict(color="#2563eb", line=dict(width=0)),
+                        text=[str(n) for n in counts],
+                        textposition="outside",
+                        cliponaxis=False,
+                    )
+                ]
+            )
             fig.update_layout(
-                title=f'Job ads by city (top 10) — search: "{keyword}"',
-                xaxis_title="City",
-                yaxis_title="Jobs",
-                height=520,
-                margin=dict(l=20, r=20, t=60, b=20),
+                title=dict(
+                    text=(
+                        f"<b>Top municipalities</b><br>"
+                        f"<sup>Search: {safe_kw} · {len(rows)} listings returned · "
+                        f"{len(top)} cities shown (highest first)</sup>"
+                    ),
+                    x=0,
+                    xanchor="left",
+                    font=dict(size=15),
+                ),
+                xaxis=dict(
+                    title="Number of listings",
+                    showgrid=True,
+                    gridcolor="rgba(0,0,0,0.08)",
+                    zeroline=False,
+                ),
+                yaxis=dict(title="", automargin=True),
+                height=min(640, 140 + len(top) * 34),
+                margin=dict(l=8, r=56, t=72, b=40),
+                plot_bgcolor="rgba(0,0,0,0.02)",
+                paper_bgcolor="#ffffff",
+                bargap=0.35,
             )
             chart_html = pio.to_html(
                 fig, full_html=False, include_plotlyjs="cdn")
@@ -206,6 +247,7 @@ def chart():
     return render_template(
         "chart.html",
         chart_html=chart_html,
+        chart_summary=chart_summary,
         user_message=user_message,
         is_api_error=is_api_error,
         **page_ctx,
