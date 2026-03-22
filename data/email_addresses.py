@@ -1,8 +1,11 @@
 """
-Fixed recipient list for chart summary emails (student / portfolio demo).
+Recipient list for chart summary emails.
+
+Replace the placeholders with real addresses locally. Do not commit personal
+emails to a public repository.
 """
 
 NOTIFICATION_RECIPIENTS = [
-    "samuelparsakian@gmail.com",
-    "samkian0007@gmail.com",
+    "you@example.com",
+    "teammate@example.com",
 ]
