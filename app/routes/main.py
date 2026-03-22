@@ -88,14 +88,14 @@ def _alert_jobs(api_error: str | None, rows: list[dict[str, Any]]) -> tuple[str 
     """User-facing message for /jobs and is_api_error for banner styling."""
     if api_error:
         return (
-            "We couldn’t load job listings right now — the JobTech API may be busy or unreachable. "
+            "We couldn’t load jobs right now — the JobTech API may be busy or unreachable. "
             "Check your connection and try again. "
             f"(Technical detail: {api_error})",
             True,
         )
     if not rows:
         return (
-            "No job listings matched this search. Try a broader keyword or raise the limit (1–100).",
+            "No jobs matched this search. Try a broader keyword or raise the limit (1–100).",
             False,
         )
     return None, False
@@ -117,7 +117,7 @@ def _alert_chart(
         )
     if not rows:
         return (
-            "No listings matched this search, so there’s nothing to chart. "
+            "No jobs matched this search, so there’s nothing to chart. "
             "Try another keyword or a higher limit.",
             False,
         )
@@ -238,7 +238,7 @@ def chart():
                 title=dict(
                     text=(
                         f"<b>Top municipalities</b><br>"
-                        f"<sup>Search: {safe_kw} · {len(rows)} listings returned · "
+                        f"<sup>Search: {safe_kw} · {len(rows)} jobs returned · "
                         f"{len(top)} cities shown (highest first)</sup>"
                     ),
                     x=0,
@@ -246,7 +246,7 @@ def chart():
                     font=dict(size=15),
                 ),
                 xaxis=dict(
-                    title="Number of listings",
+                    title="Number of jobs",
                     showgrid=True,
                     gridcolor="rgba(0,0,0,0.08)",
                     zeroline=False,
@@ -291,7 +291,7 @@ def chart_email_summary():
         flash(f"Could not load data to email: {api_error}", "error")
         return redirect_target
     if not rows:
-        flash("No listings to email for that search.", "error")
+        flash("No jobs to email for that search.", "error")
         return redirect_target
 
     summary = _chart_summary_from_rows(rows)
@@ -299,18 +299,17 @@ def chart_email_summary():
         flash("No city data to include in the email for that search.", "error")
         return redirect_target
 
-    if not email_is_configured():
+    outcome, detail = send_chart_summary_email(
+        keyword=keyword, limit=limit, summary=summary
+    )
+    if outcome == "sent":
         flash(
-            "Email is not configured. Set SMTP_HOST, SMTP_USER, and SMTP_PASSWORD "
-            "in your environment.",
-            "error",
+            "Summary email sent to the addresses in data/email_addresses.py.",
+            "success",
         )
-        return redirect_target
-
-    ok, err = send_chart_summary_email(keyword=keyword, limit=limit, summary=summary)
-    if ok:
-        flash("Summary email sent.", "success")
+    elif outcome == "demo":
+        flash(detail, "warning")
     else:
-        flash(f"Could not send email: {err}", "error")
+        flash(detail, "error")
 
     return redirect_target

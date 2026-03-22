@@ -11,13 +11,13 @@
       so you can browse openings in a simple table.
     </p>
     <p class="meta">Built with Flask for learning and portfolio use.</p>
-    <a class="btn btn--primary" href="{{ url_for('main.jobs') }}">View DevOps jobs</a>
+    <a class="btn btn--primary" href="{{ url_for('main.jobs') }}">Browse jobs</a>
   </article>
 
   <section class="card summary-section">
     <h2 class="summary-title">Project summary</h2>
     <p class="meta summary-desc">
-      Live stats from the same job fetch used on the <a href="{{ url_for('main.jobs') }}">Jobs</a> page.
+      Live stats from the same API fetch as the <a href="{{ url_for('main.jobs') }}">Jobs</a> page.
     </p>
 
     {% if summary_error %}

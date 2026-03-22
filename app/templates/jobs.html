@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 
-{% block title %}DevOps jobs — Job Explorer{% endblock %}
+{% block title %}Jobs — Job Explorer{% endblock %}
 
 {% block content %}
-  <h1 class="page-title">Job ads</h1>
+  <h1 class="page-title">Browse jobs</h1>
 
   <form class="jobs-filter" method="get" action="{{ url_for('main.jobs') }}">
     <div class="jobs-filter__row">
@@ -31,17 +31,17 @@
       </div>
 
       <div class="jobs-filter__actions">
-        <button class="btn btn--primary" type="submit">Search</button>
+        <button class="btn btn--primary" type="submit">Search jobs</button>
       </div>
     </div>
   </form>
 
   <p class="result-summary" role="status">
-    <strong>{{ result_count }}</strong> listing{% if result_count != 1 %}s{% endif %} returned
+    <strong>{{ result_count }}</strong> job{% if result_count != 1 %}s{% endif %} returned
     <span class="meta-sep">·</span>
-    keyword <span class="code-badge">{{ keyword }}</span>
+    Keyword <span class="code-badge">{{ keyword }}</span>
     <span class="meta-sep">·</span>
-    limit <strong>{{ limit }}</strong>
+    Limit <strong>{{ limit }}</strong>
     {% if keyword_was_empty_submission %}
       <span class="result-summary__note">
         (empty keyword — using default <span class="code-badge">devops</span>)
@@ -79,7 +79,7 @@
               <td>{{ job["Published"] or "—" }}</td>
               <td class="cell-apply">
                 {% if job["Apply URL"] %}
-                  <a href="{{ job['Apply URL'] }}" rel="noopener noreferrer">Open listing</a>
+                  <a href="{{ job['Apply URL'] }}" rel="noopener noreferrer">Open job</a>
                 {% else %}
                   —
                 {% endif %}

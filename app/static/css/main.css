@@ -18,6 +18,9 @@
   --success-bg: #ecfdf5;
   --success-border: #a7f3d0;
   --success-text: #065f46;
+  --warning-bg: #fffbeb;
+  --warning-border: #fde68a;
+  --warning-text: #92400e;
   --radius: 10px;
   --shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
   --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -47,6 +50,9 @@
     --success-bg: #0f2419;
     --success-border: #166534;
     --success-text: #6ee7b7;
+    --warning-bg: #2a2310;
+    --warning-border: #854d0e;
+    --warning-text: #fcd34d;
     --shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
     --table-header-bg: #22262f;
     --nav-hover-bg: rgba(255, 255, 255, 0.06);
@@ -434,6 +440,12 @@ a:hover {
   color: var(--success-text);
 }
 
+.banner--warning {
+  background: var(--warning-bg);
+  border-color: var(--warning-border);
+  color: var(--warning-text);
+}
+
 .empty-state {
   text-align: center;
   padding: 2rem 1.25rem;
@@ -509,10 +521,10 @@ a:hover {
 
 .chart-lead {
   margin: -0.35rem 0 1rem;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   color: var(--muted);
-  line-height: 1.45;
-  max-width: 40rem;
+  line-height: 1.5;
+  max-width: 42rem;
 }
 
 .chart-insights {
@@ -554,7 +566,13 @@ a:hover {
 }
 
 .chart-plot {
-  margin-top: 0.25rem;
+  margin-top: 0.5rem;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.chart-plot .plotly-graph-div {
+  min-width: min(100%, 520px);
 }
 
 .chart-email {

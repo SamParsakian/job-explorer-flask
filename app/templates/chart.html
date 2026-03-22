@@ -9,7 +9,7 @@
     {% if messages %}
       {% for category, message in messages %}
         <div
-          class="banner {% if category == 'success' %}banner--success{% elif category == 'error' %}banner--error{% else %}banner--empty{% endif %}"
+          class="banner {% if category == 'success' %}banner--success{% elif category == 'error' %}banner--error{% elif category == 'warning' %}banner--warning{% else %}banner--empty{% endif %}"
           role="status"
         >
           {{ message }}
@@ -44,19 +44,19 @@
       </div>
 
       <div class="jobs-filter__actions">
-        <button class="btn btn--primary" type="submit">Update chart</button>
+        <button class="btn btn--primary" type="submit">Refresh chart</button>
       </div>
     </div>
   </form>
 
   <p class="result-summary" role="status">
-    <strong>{{ result_count }}</strong> listing{% if result_count != 1 %}s{% endif %} loaded for this chart
+    <strong>{{ result_count }}</strong> job{% if result_count != 1 %}s{% endif %} loaded for this chart
     <span class="meta-sep">·</span>
-    keyword <span class="code-badge">{{ keyword }}</span>
+    Keyword <span class="code-badge">{{ keyword }}</span>
     <span class="meta-sep">·</span>
-    limit <strong>{{ limit }}</strong>
+    Limit <strong>{{ limit }}</strong>
     <span class="meta-sep">·</span>
-    <span class="meta-tip">Bars show the top 10 cities by count.</span>
+    <span class="meta-tip">Bars: top 10 cities by job count (highest first).</span>
     {% if keyword_was_empty_submission %}
       <span class="result-summary__note">
         (empty keyword — using default <span class="code-badge">devops</span>)
@@ -75,9 +75,9 @@
 
   {% if chart_html %}
     <article class="card">
-      <h2 class="chart-subtitle">Listing volume by municipality</h2>
+      <h2 class="chart-subtitle">Jobs by municipality</h2>
       <p class="chart-lead">
-        Up to 10 cities with the most listings for your search, sorted highest to lowest.
+        Up to ten cities with the most jobs for your keyword, highest count at the top of the chart.
       </p>
       {% if chart_summary %}
         <div class="chart-insights" role="region" aria-label="Chart summary">
@@ -86,11 +86,11 @@
             <span class="chart-insights__value">{{ chart_summary.top_city }}</span>
           </div>
           <div class="chart-insights__item">
-            <span class="chart-insights__label">Listings there</span>
+            <span class="chart-insights__label">Jobs in top city</span>
             <span class="chart-insights__value">{{ chart_summary.top_city_count }}</span>
           </div>
           <div class="chart-insights__item">
-            <span class="chart-insights__label">Total in this result</span>
+            <span class="chart-insights__label">Jobs in this search</span>
             <span class="chart-insights__value">{{ chart_summary.total_jobs }}</span>
           </div>
         </div>
@@ -104,18 +104,20 @@
             <input type="hidden" name="keyword" value="{{ keyword }}">
             <input type="hidden" name="limit" value="{{ limit }}">
             <p class="chart-email__hint">
-              Share a short plain-text summary (keyword, limit, totals, top city) by email to the
-              addresses in <code>data/email_addresses.py</code>.
+              Send a short <strong>plain-text</strong> summary (keyword, limit, totals, top city) to
+              the addresses in <code>data/email_addresses.py</code>.
             </p>
             <button type="submit" class="btn btn--secondary">
-              Share summary by email
+              Email this summary
             </button>
-            {% if not email_configured %}
+            {% if email_configured %}
               <p class="chart-email__hint chart-email__hint--muted">
-                To actually send: set <code>SMTP_HOST</code>, <code>SMTP_USER</code>, and
-                <code>SMTP_PASSWORD</code> in your environment (optional:
-                <code>MAIL_FROM</code>, <code>SMTP_PORT</code>, <code>SMTP_USE_SSL</code>).
-                Until then, the button will show an error after you click.
+                Email is configured (SendGrid or SMTP). Click the button to send.
+              </p>
+            {% else %}
+              <p class="chart-email__hint chart-email__hint--muted">
+                Add <code>SENDGRID_API_KEY</code> and <code>FROM_EMAIL</code>, or <code>SMTP_*</code>
+                settings. Until then, the app uses <strong>demo mode</strong> (no mail sent; you’ll see a notice).
               </p>
             {% endif %}
           </form>

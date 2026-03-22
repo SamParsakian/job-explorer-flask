@@ -1,26 +1,23 @@
 """
-Optional SMTP email — used by the chart “email summary” action.
+Chart summary emails — same style as the main Job Explorer project.
 
-Set in .env (or the environment):
-  SMTP_HOST       — e.g. smtp.gmail.com
-  SMTP_PORT       — e.g. 587 (STARTTLS) or 465 (SSL)
-  SMTP_USER       — login username
-  SMTP_PASSWORD   — app password or SMTP password
-  MAIL_FROM       — optional From address (defaults to SMTP_USER)
+Priority:
+  1) SendGrid API — SENDGRID_API_KEY + FROM_EMAIL (matches devops-jobx-notifier)
+  2) SMTP — SMTP_HOST, SMTP_USER, SMTP_PASSWORD (+ optional MAIL_FROM, PORT, SMTP_USE_SSL)
 
-For SSL on port 465, set SMTP_USE_SSL=1
-
-If any required value is missing, the UI stays available but sending is disabled.
+If neither is configured, the app uses "demo mode": no send, friendly message (not a hard error).
 """
 
 from __future__ import annotations
 
 import importlib.util
 import os
-import smtplib
 from email.message import EmailMessage
 from pathlib import Path
 from typing import Any
+
+import requests
+import smtplib
 
 
 def _project_root() -> Path:
@@ -48,11 +45,55 @@ def load_notification_recipients() -> list[str]:
     return out
 
 
-def email_is_configured() -> bool:
+def _sendgrid_configured() -> bool:
+    key = (os.getenv("SENDGRID_API_KEY") or "").strip()
+    from_email = (os.getenv("FROM_EMAIL") or "").strip()
+    return bool(key and from_email)
+
+
+def _smtp_configured() -> bool:
     host = (os.getenv("SMTP_HOST") or "").strip()
     user = (os.getenv("SMTP_USER") or "").strip()
     password = (os.getenv("SMTP_PASSWORD") or "").strip()
     return bool(host and user and password)
+
+
+def email_is_configured() -> bool:
+    """True if at least one send path is available."""
+    return _sendgrid_configured() or _smtp_configured()
+
+
+def _send_via_sendgrid(
+    *,
+    subject: str,
+    body_text: str,
+    recipients: list[str],
+) -> tuple[bool, str]:
+    api_key = (os.getenv("SENDGRID_API_KEY") or "").strip()
+    from_email = (os.getenv("FROM_EMAIL") or "").strip()
+    url = "https://api.sendgrid.com/v3/mail/send"
+    payload: dict[str, Any] = {
+        "personalizations": [{"to": [{"email": e} for e in recipients]}],
+        "from": {"email": from_email},
+        "subject": subject,
+        "content": [{"type": "text/plain", "value": body_text}],
+    }
+    try:
+        response = requests.post(
+            url,
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json",
+            },
+            json=payload,
+            timeout=25,
+        )
+    except requests.RequestException as exc:
+        return False, f"SendGrid request failed: {exc!s}"
+
+    if response.status_code in (200, 201, 202):
+        return True, ""
+    return False, f"SendGrid HTTP {response.status_code}: {response.text[:200]}"
 
 
 def _smtp_settings() -> dict[str, Any]:
@@ -78,30 +119,21 @@ def _smtp_settings() -> dict[str, Any]:
     }
 
 
-def send_plain_email(
+def _send_via_smtp(
     *,
     subject: str,
-    body: str,
+    body_text: str,
     recipients: list[str],
 ) -> tuple[bool, str]:
-    """Send a plain-text email. Returns (ok, error_message)."""
-    if not recipients:
-        return False, "No recipient addresses configured in data/email_addresses.py."
-
     cfg = _smtp_settings()
-    if not cfg["host"] or not cfg["user"] or not cfg["password"]:
-        return (
-            False,
-            "SMTP is not configured (set SMTP_HOST, SMTP_USER, SMTP_PASSWORD).",
-        )
     if not cfg["mail_from"]:
-        return False, "MAIL_FROM or SMTP_USER must be set as the sender address."
+        return False, "Set MAIL_FROM or SMTP_USER as the sender address."
 
     msg = EmailMessage()
     msg["Subject"] = subject
     msg["From"] = cfg["mail_from"]
     msg["To"] = ", ".join(recipients)
-    msg.set_content(body)
+    msg.set_content(body_text)
 
     try:
         if cfg["use_ssl"]:
@@ -139,7 +171,7 @@ def build_chart_summary_body(
         f"Top city: {summary.get('top_city')}",
         f"Listings in top city: {summary.get('top_city_count')}",
         "",
-        "(Sent automatically from the Job Explorer chart page.)",
+        "(Sent from the Job Explorer chart page.)",
     ]
     return "\n".join(lines)
 
@@ -149,8 +181,36 @@ def send_chart_summary_email(
     keyword: str,
     limit: int,
     summary: dict[str, Any],
-) -> tuple[bool, str]:
+) -> tuple[str, str]:
+    """
+    Try to send chart summary email.
+
+    Returns (outcome, message):
+      ("sent", "") — success
+      ("demo", str) — no provider configured; str is user-facing hint
+      ("error", str) — failure (bad config, API error, etc.)
+    """
     recipients = load_notification_recipients()
+    if not recipients:
+        return "error", "No recipient addresses in data/email_addresses.py."
+
     subject = f"Job chart summary: {keyword} ({summary.get('total_jobs')} listings)"
     body = build_chart_summary_body(keyword=keyword, limit=limit, summary=summary)
-    return send_plain_email(subject=subject, body=body, recipients=recipients)
+
+    if _sendgrid_configured():
+        ok, err = _send_via_sendgrid(
+            subject=subject, body_text=body, recipients=recipients
+        )
+        return ("sent", "") if ok else ("error", err)
+
+    if _smtp_configured():
+        ok, err = _send_via_smtp(
+            subject=subject, body_text=body, recipients=recipients
+        )
+        return ("sent", "") if ok else ("error", err)
+
+    return (
+        "demo",
+        "Demo mode: email not sent. Add SENDGRID_API_KEY and FROM_EMAIL to your .env "
+        "(same as the main Job Explorer project), or set SMTP_HOST, SMTP_USER, and SMTP_PASSWORD.",
+    )
